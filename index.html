@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieGuh - Discover Movies</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="header">
+        <div class="container">
+            <div class="nav">
+                <div class="logo">🎬 MovieGuh</div>
+                <div class="categories">
+                    <button class="category-btn active" data-category="popular">Popular</button>
+                    <button class="category-btn" data-category="top_rated">Top Rated</button>
+                    <button class="category-btn" data-category="upcoming">Upcoming</button>
+                    <button class="category-btn" data-category="now_playing">Now Playing</button>
+                </div>
+                <div class="search-container">
+                    <input type="text" class="search-box" id="searchInput" placeholder="Cari film...">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hero">
+        <div class="container">
+            <h1>Jelajahi Jutaan Film</h1>
+            <p>Temukan film favorit Anda dari berbagai genre dan era</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="movies-grid" id="moviesGrid"></div>
+        <div class="loading" id="loading">Memuat film...</div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <span class="modal-close" id="modalClose">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Trailer Modal -->
+    <div class="modal" id="trailerModal">
+        <div class="modal-content trailer-modal-content">
+            <span class="modal-close" onclick="closeTrailer()">&times;</span>
+            <iframe id="trailerFrame" width="100%" height="500" frameborder="0" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = '0e326ccab91bcf3afef98a9dc54c746d'; // API Key TMDB
+        const BASE_URL = 'https://api.themoviedb.org/3';
+        const IMG_URL = 'https://image.tmdb.org/t/p/w500';
+        const IMG_URL_ORIGINAL = 'https://image.tmdb.org/t/p/original';
+
+        let currentCategory = 'popular';
+        let searchTimeout;
+
+        // Sample movie data (fallback jika API tidak tersedia)
+        const sampleMovies = [{
+            id: 1,
+            title: "The Shawshank Redemption",
+            overview: "Dua pria yang dipenjara menjalin ikatan selama bertahun-tahun, menemukan penghiburan dan akhirnya penebusan melalui tindakan kebaikan biasa.",
+            poster_path: "/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg",
+            backdrop_path: "/kXfqcdQKsToO0OUXHcrrNCHDBzO.jpg",
+            vote_average: 8.7,
+            release_date: "1994-09-23",
+            genres: [{
+                name: "Drama"
+            }, {
+                name: "Crime"
+            }]
+        }, {
+            id: 2,
+            title: "The Godfather",
+            overview: "Patriark yang menua dari dinasti kejahatan terorganisir mentransfer kendali kerajaan rahasianya kepada putranya yang enggan.",
+            poster_path: "/3bhkrj58Vtu7enYsRolD1fZdja1.jpg",
+            backdrop_path: "/tmU7GeKVybMWFButWEGl2M4GeiP.jpg",
+            vote_average: 8.7,
+            release_date: "1972-03-14",
+            genres: [{
+                name: "Drama"
+            }, {
+                name: "Crime"
+            }]
+        }, {
+            id: 3,
+            title: "The Dark Knight",
+            overview: "Ketika ancaman yang dikenal sebagai Joker mendatangkan malapetaka dan kekacauan pada rakyat Gotham, Batman harus menerima salah satu ujian psikologis dan fisik terbesar.",
+            poster_path: "/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+            backdrop_path: "/hkBaDkMWbLaf8B1lsWsKX7Ew3Xq.jpg",
+            vote_average: 8.5,
+            release_date: "2008-07-16",
+            genres: [{
+                name: "Action"
+            }, {
+                name: "Crime"
+            }, {
+                name: "Drama"
+            }]
+        }, {
+            id: 4,
+            title: "Pulp Fiction",
+            overview: "Kehidupan dua mob hitmen, seorang petinju, istri gangster, dan sepasang perampok diner saling terkait dalam empat cerita kekerasan dan penebusan.",
+            poster_path: "/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg",
+            backdrop_path: "/suaEOtk1N1sgg2MTM7oZd2cfVp3.jpg",
+            vote_average: 8.5,
+            release_date: "1994-09-10",
+            genres: [{
+                name: "Crime"
+            }, {
+                name: "Drama"
+            }]
+        }, {
+            id: 5,
+            title: "Forrest Gump",
+            overview: "Kisah presidensi, perang Vietnam, dan budaya pop melalui perspektif seorang pria Alabama dengan IQ 75 yang ingin bertemu kembali dengan cinta masa kecilnya.",
+            poster_path: "/arw2vcBveWOVZr6pxd9XTd1TdQa.jpg",
+            backdrop_path: "/7c9UVPPiTPltouxRVY6N9uugaVA.jpg",
+            vote_average: 8.5,
+            release_date: "1994-06-23",
+            genres: [{
+                name: "Comedy"
+            }, {
+                name: "Drama"
+            }, {
+                name: "Romance"
+            }]
+        }, {
+            id: 6,
+            title: "Inception",
+            overview: "Seorang pencuri yang mencuri rahasia perusahaan melalui penggunaan teknologi berbagi mimpi diberi tugas terbalik untuk menanamkan ide ke dalam pikiran CEO.",
+            poster_path: "/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg",
+            backdrop_path: "/s3TBrRGB1iav7gFOCNx3H31MoES.jpg",
+            vote_average: 8.4,
+            release_date: "2010-07-15",
+            genres: [{
+                name: "Action"
+            }, {
+                name: "Science Fiction"
+            }, {
+                name: "Adventure"
+            }]
+        }, {
+            id: 7,
+            title: "The Matrix",
+            overview: "Seorang hacker komputer belajar dari pemberontak misterius tentang sifat sebenarnya dari realitasnya dan perannya dalam perang melawan para pengontrolnya.",
+            poster_path: "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+            backdrop_path: "/icmmSD4vTTDKOq2vvdulafOGw93.jpg",
+            vote_average: 8.2,
+            release_date: "1999-03-30",
+            genres: [{
+                name: "Action"
+            }, {
+                name: "Science Fiction"
+            }]
+        }, {
+            id: 8,
+            title: "Interstellar",
+            overview: "Tim penjelajah melakukan perjalanan melalui lubang cacing di luar angkasa dalam upaya untuk memastikan kelangsungan hidup umat manusia.",
+            poster_path: "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+            backdrop_path: "/xu9zaAevzQ5nnrsXN6JcahLnG4i.jpg",
+            vote_average: 8.4,
+            release_date: "2014-11-05",
+            genres: [{
+                name: "Adventure"
+            }, {
+                name: "Drama"
+            }, {
+                name: "Science Fiction"
+            }]
+        }];
+
+        // Elements
+        const moviesGrid = document.getElementById('moviesGrid');
+        const loading = document.getElementById('loading');
+        const searchInput = document.getElementById('searchInput');
+        const modal = document.getElementById('modal');
+        const modalClose = document.getElementById('modalClose');
+        const modalBody = document.getElementById('modalBody');
+        const categoryBtns = document.querySelectorAll('.category-btn');
+
+        // Fetch movies
+        async function fetchMovies(category = 'popular', query = '') {
+            loading.style.display = 'block';
+            moviesGrid.innerHTML = '';
+
+            try {
+                let url;
+                if (query) {
+                    url = `${BASE_URL}/search/movie?api_key=${API_KEY}&query=${query}&language=en-US`;
+                } else {
+                    url = `${BASE_URL}/movie/${category}?api_key=${API_KEY}&language=en-US`;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+                await displayMovies(data.results || sampleMovies);
+            } catch (error) {
+                console.log('Using sample data');
+                await displayMovies(sampleMovies);
+            }
+
+            loading.style.display = 'none';
+        }
+
+        // Display movies
+        function displayMovies(movies) {
+            moviesGrid.innerHTML = movies.map(movie => `
+                <div class="movie-card" onclick="showMovieDetails(${movie.id})">
+                    <img src="${movie.poster_path ? IMG_URL + movie.poster_path : 'https://via.placeholder.com/250x375?text=No+Image'}"
+                         alt="${movie.title}"
+                         class="movie-poster">
+                    <div class="movie-info">
+                        <div class="movie-title">${movie.title}</div>
+                        <div class="movie-meta">
+                            <div class="movie-rating">
+                                ⭐ ${movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A'}
+                            </div>
+                            <div class="movie-year">
+                                ${movie.release_date ? movie.release_date.split('-')[0] : 'N/A'}
+                            </div>
+                        </div>
+                        <div class="movie-overview">${movie.overview || 'No description available.'}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Show trailer in modal
+        function showTrailer(key) {
+            const trailerModal = document.getElementById('trailerModal');
+            const trailerFrame = document.getElementById('trailerFrame');
+            trailerFrame.src = `https://www.youtube.com/embed/${key}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1`;
+            trailerModal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Close trailer modal
+        function closeTrailer() {
+            const trailerModal = document.getElementById('trailerModal');
+            const trailerFrame = document.getElementById('trailerFrame');
+            trailerFrame.src = '';
+            trailerModal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // Cache for movie details
+        const movieCache = new Map();
+
+        // Translate text using MyMemory API
+        async function translateText(text, from = 'en', to = 'id') {
+            try {
+                const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                if (data.quotaFinished || (data.responseData && data.responseData.translatedText && data.responseData.translatedText.includes('quota') || data.responseData.translatedText.includes('limit'))) {
+                    console.log('Translation quota exceeded, using original text');
+                    return text;
+                }
+                return data.responseData.translatedText || text;
+            } catch (error) {
+                console.log('Translation failed, using original text');
+                return text;
+            }
+        }
+
+        // Show movie details
+        async function showMovieDetails(movieId) {
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+
+            // Check cache first
+            if (movieCache.has(movieId)) {
+                const cachedMovie = movieCache.get(movieId);
+                modalBody.innerHTML = cachedMovie.html;
+                return;
+            }
+
+            modalBody.innerHTML = '<div class="loading">Memuat detail film...</div>';
+
+            try {
+                // Fetch movie details and videos concurrently
+                let [movieResponse, videoResponse] = await Promise.all([
+                    fetch(`${BASE_URL}/movie/${movieId}?api_key=${API_KEY}&language=en-US`),
+                    fetch(`${BASE_URL}/movie/${movieId}/videos?api_key=${API_KEY}`)
+                ]);
+
+                let movie = await movieResponse.json();
+                const videoData = await videoResponse.json();
+
+                // Find trailer
+                let trailerButton = '';
+                const trailer = videoData.results.find(v => v.type === 'Trailer' && v.site === 'YouTube');
+                if (trailer) {
+                    trailerButton = `<button class="trailer-btn" onclick="showTrailer('${trailer.key}')">▶️ Watch Trailer</button>`;
+                }
+
+                const movieHtml = `
+                    <img src="${movie.backdrop_path ? IMG_URL_ORIGINAL + movie.backdrop_path : 'https://via.placeholder.com/900x400'}"
+                         alt="${movie.title}"
+                         class="modal-backdrop">
+                    <div class="modal-details">
+                        <div class="modal-header">
+                            <img src="${movie.poster_path ? IMG_URL + movie.poster_path : 'https://via.placeholder.com/200x300'}"
+                                 alt="${movie.title}"
+                                 class="modal-poster">
+                            <div class="modal-info">
+                                <h2>${movie.title}</h2>
+                                <p style="color: rgba(255,255,255,0.7); font-style: italic; margin-bottom: 15px;">
+                                    ${movie.tagline || ''}
+                                </p>
+                                <div class="modal-stats">
+                                    <div class="stat">
+                                        <div class="stat-label">Rating</div>
+                                        <div class="stat-value">⭐ ${movie.vote_average.toFixed(1)}</div>
+                                    </div>
+                                    <div class="stat">
+                                        <div class="stat-label">Year</div>
+                                        <div class="stat-value">${movie.release_date.split('-')[0]}</div>
+                                    </div>
+                                    <div class="stat">
+                                        <div class="stat-label">Duration</div>
+                                        <div class="stat-value">${movie.runtime} minutes</div>
+                                    </div>
+                                </div>
+                                <div style="margin: 20px 0;">
+                                    <strong>Genre:</strong>
+                                    ${movie.genres.map(g => `<span style="display: inline-block; padding: 5px 15px; background: rgba(255,255,255,0.1); border-radius: 15px; margin: 5px 5px 5px 0;">${g.name}</span>`).join('')}
+                                </div>
+                                ${trailerButton}
+                            </div>
+                        </div>
+                        <div style="margin-top: 30px;">
+                            <h3 style="margin-bottom: 15px; color: #f5576c;">Synopsis</h3>
+                            <p style="line-height: 1.8; color: rgba(255,255,255,0.8);">${movie.overview || 'Synopsis not available.'}</p>
+                        </div>
+                    </div>
+                `;
+
+                // Cache the movie data
+                movieCache.set(movieId, { html: movieHtml, movie, trailer });
+
+                modalBody.innerHTML = movieHtml;
+            } catch (error) {
+                const movie = sampleMovies.find(m => m.id === movieId);
+                if (movie) {
+                    const fallbackHtml = `
+                        <img src="${IMG_URL_ORIGINAL + movie.backdrop_path}" alt="${movie.title}" class="modal-backdrop">
+                        <div class="modal-details">
+                            <div class="modal-header">
+                                <img src="${IMG_URL + movie.poster_path}" alt="${movie.title}" class="modal-poster">
+                                <div class="modal-info">
+                                    <h2>${movie.title}</h2>
+                                    <div class="modal-stats">
+                                        <div class="stat">
+                                            <div class="stat-label">Rating</div>
+                                            <div class="stat-value">⭐ ${movie.vote_average.toFixed(1)}</div>
+                                        </div>
+                                        <div class="stat">
+                                            <div class="stat-label">Year</div>
+                                            <div class="stat-value">${movie.release_date.split('-')[0]}</div>
+                                        </div>
+                                    </div>
+                                    <div style="margin: 20px 0;">
+                                        <strong>Genre:</strong>
+                                        ${movie.genres.map(g => `<span style="display: inline-block; padding: 5px 15px; background: rgba(255,255,255,0.1); border-radius: 15px; margin: 5px 5px 5px 0;">${g.name}</span>`).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="margin-top: 30px;">
+                                <h3 style="margin-bottom: 15px; color: #f5576c;">Synopsis</h3>
+                                <p style="line-height: 1.8; color: rgba(255,255,255,0.8);">${movie.overview}</p>
+                            </div>
+                        </div>
+                    `;
+                    modalBody.innerHTML = fallbackHtml;
+                    movieCache.set(movieId, { html: fallbackHtml, movie });
+                }
+            }
+        }
+
+        // Close modal
+        modalClose.onclick = () => {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        };
+
+        window.onclick = (e) => {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        };
+
+        // Search
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const query = e.target.value.trim();
+                if (query) {
+                    fetchMovies('', query);
+                } else {
+                    fetchMovies(currentCategory);
+                }
+            }, 500);
+        });
+
+        // Category buttons
+        categoryBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                categoryBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCategory = btn.dataset.category;
+                searchInput.value = '';
+                fetchMovies(currentCategory);
+            });
+        });
+
+        // Initial load
+        fetchMovies(currentCategory);
+
+        // Navbar hide/show on scroll
+        let lastScrollTop = 0;
+        const header = document.querySelector('.header');
+
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+
+            if (scrollTop > lastScrollTop && scrollTop > 100) {
+                // Scroll down
+                header.style.transform = 'translateY(-100%)';
+            } else {
+                // Scroll up
+                header.style.transform = 'translateY(0)';
+            }
+
+            lastScrollTop = scrollTop <= 0 ? 0 : scrollTop;
+        });
+    </script>
+</body>
+
+</html>

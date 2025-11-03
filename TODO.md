@@ -1,0 +1,9 @@
+- [x] Add media query for max-width: 768px in style.css for mobile navbar responsiveness
+- [x] Change .nav to flex-direction: column, align-items: center, smaller gap
+- [x] Reduce .logo font-size to 24px on mobile
+- [x] Adjust .categories: justify-content: center, gap 10px, buttons padding 6px 15px, font-size 12px
+- [x] Adjust .search-container: max-width 100%, search-box padding 10px 15px, font-size 14px
+- [x] Test the layout on mobile using browser (opened in default browser)
+- [x] Add JavaScript for hide navbar on scroll down, show on scroll up
+- [x] Add CSS for smooth transition on navbar visibility
+- [x] Test the scroll behavior (opened in browser)
